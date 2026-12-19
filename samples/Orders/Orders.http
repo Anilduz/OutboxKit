@@ -1,0 +1,10 @@
+POST http://localhost:5000/orders
+Content-Type: application/json
+
+{ "customer": "Ayşe", "sku": "KAHVE-250G", "quantity": 2 }
+
+###
+GET http://localhost:5000/reservations
+
+###
+GET http://localhost:5000/outbox
