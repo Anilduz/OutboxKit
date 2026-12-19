@@ -9,6 +9,8 @@
 A small, readable implementation of the **transactional outbox** and **idempotent inbox** patterns for
 .NET, using EF Core on PostgreSQL and RabbitMQ.
 
+🇹🇷 [Türkçe açıklama](#türkçe)
+
 > Save an order and publish `OrderPlaced`. What if the database commit succeeds and the broker call fails?
 > Or the broker call succeeds and the commit is rolled back? OutboxKit makes both impossible.
 
@@ -145,6 +147,46 @@ src/OutboxKit.RabbitMQ   # confirmed publisher, inbox-backed consumer
 samples/Orders           # minimal API: orders → inventory
 tests/OutboxKit.Tests    # Testcontainers integration tests
 ```
+
+## Türkçe
+
+**OutboxKit**, .NET için **transactional outbox** ve **idempotent inbox** desenlerinin küçük ve okunabilir bir uygulamasıdır. EF Core + PostgreSQL ve RabbitMQ üzerinde çalışır.
+
+Klasik sorun şu: Siparişi veritabanına kaydedip `OrderPlaced` event'ini yayınlıyorsunuz. Commit başarılı olur ama broker çağrısı patlarsa event kaybolur. Tersi olursa, yani mesaj gider ama commit geri alınırsa, olmayan bir sipariş için event yayınlamış olursunuz. OutboxKit bu iki durumu da imkânsız hale getirir: mesaj, iş verisiyle **aynı transaction** içinde outbox tablosuna yazılır, arka plandaki dispatcher da onu RabbitMQ'ya yayınlar. Tüketici tarafında inbox tablosu, "en az bir kez" teslimatı "tam olarak bir kez" işleme gibi davrandırır.
+
+### Öne çıkanlar
+
+- **Atomik kayıt**: Outbox satırı sizin `SaveChanges` transaction'ınıza katılır; dağıtık transaction gerekmez.
+- **Yatay ölçekleme**: Dispatcher'lar satırları `FOR UPDATE SKIP LOCKED` ile alır, istediğiniz kadar instance çalıştırabilirsiniz. Dört paralel dispatcher'ın 500 mesajı tek bir tekrar olmadan yayınladığı test edilmiştir.
+- **Onaylı yayın**: RabbitMQ publisher confirms + `mandatory: true`. Mesaj ancak broker yönlendirdikten sonra gönderildi sayılır.
+- **Backoff ile retry**: Deneme sayısı ve son hata satırda tutulur; `MaxAttempts` aşılınca mesaj incelenmek üzere bekletilir.
+- **Idempotent consumer**: `(message_id, consumer)` anahtarı handler'ın değişiklikleriyle aynı transaction'da yazılır.
+- **Uçtan uca tracing**: Mesajı oluşturan isteğin W3C `traceparent` bilgisi mesajla saklanır; HTTP isteği → publish → consume tek bir trace olarak görünür.
+- Dispatch, hata, gecikme ve tekrar teslimat için OpenTelemetry metrikleri.
+- İki pakette toplam ~700 satır; okuması ve değiştirmesi kolay.
+
+### Örneği çalıştırma
+
+```bash
+docker compose up -d                       # PostgreSQL + RabbitMQ (yönetim arayüzü :15672)
+dotnet run --project samples/Orders --urls http://localhost:5000
+```
+
+Ardından `samples/Orders/Orders.http` dosyasıyla sipariş oluşturun. RabbitMQ'yu durdurup birkaç sipariş daha verin, sonra tekrar başlatın: hiçbir mesaj kaybolmaz.
+
+### Testler
+
+```bash
+dotnet test   # Docker gerekir
+```
+
+Entegrasyon testleri Testcontainers ile **gerçek PostgreSQL 17 ve RabbitMQ 4** üzerinde koşar: atomik commit/rollback, trace bağlamının taşınması, retry, eşzamanlı dispatcher'lar ve zorla yapılan tekrar teslimat dahil tüm akış doğrulanır.
+
+### Tasarım notları
+
+- **Neden Debezium gibi bir CDC aracı değil?** CDC büyük ölçekte çok iyi ama Kafka Connect ve ciddi operasyon yükü getiriyor. Bekleyen satırlar için kısmi index ve `SKIP LOCKED` ile polling çoğu servis için yeterince basit ve hızlı.
+- **Sıralama**: Mesajlar `created_at` sırasıyla alınır ama birden fazla dispatcher ve retry olduğunda global sıra garanti edilmez. Consumer'lar sıraya güvenmemeli.
+- **Saklama süresi**: İşlenen satırlar denetim için tutulur; zamanlanmış bir job ile silebilirsiniz.
 
 ## License
 
