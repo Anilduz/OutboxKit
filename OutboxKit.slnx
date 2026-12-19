@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/Orders/Orders.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/OutboxKit.RabbitMQ/OutboxKit.RabbitMQ.csproj" />
+    <Project Path="src/OutboxKit/OutboxKit.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OutboxKit.Tests/OutboxKit.Tests.csproj" />
+  </Folder>
+</Solution>

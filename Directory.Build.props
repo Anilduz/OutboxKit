@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Authors>Anıl Düz</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/Anilduz/OutboxKit</RepositoryUrl>
+    <PackageTags>outbox;inbox;transactional-outbox;rabbitmq;postgresql;efcore;opentelemetry;messaging</PackageTags>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+</Project>
